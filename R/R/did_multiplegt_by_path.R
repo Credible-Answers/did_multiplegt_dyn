@@ -65,7 +65,11 @@ did_multiplegt_by_path <- function(
     path_index <- as.data.frame(data$df)
     l_XX <- data$l_XX
     T_max_XX <- data$T_max_XX
-    path_index <- path_index[, c("group", "time", "time_XX", "treatment_XX", "F_g_XX")]
+    # Baseline treatment = treatment at the first period with non-missing treatment,
+    # as in Stata (.ado lines 867-868). Use d_sq_XX_orig if the continuous option set d_sq_XX to 0.
+    bcol <- if ("d_sq_XX_orig" %in% names(path_index)) "d_sq_XX_orig" else "d_sq_XX"
+    path_index$baseline_XX <- path_index[[bcol]]
+    path_index <- path_index[, c("group", "time", "time_XX", "treatment_XX", "F_g_XX", "baseline_XX")]
 
     data <- NULL
     if (by_path == -1) {
@@ -104,7 +108,6 @@ did_multiplegt_by_path <- function(
     }
     path_index$yet_to_switch_XX <- as.numeric(path_index$time_XX < path_index$F_g_XX)
     path_index$time_XX <- path_index$F_g_XX <- NULL
-    path_index$baseline_XX <- substr(path_index$path,1,1)
 
     names(path_index)[names(path_index) == "group"] <- group
     names(path_index)[names(path_index) == "time"] <- time
