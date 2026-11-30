@@ -3,6 +3,7 @@ Title: Estimation in Staggered First Switch Designs, where Groups Experience the
 Version: 2.4.1
 Authors@R:
     c(person("Ana María", "Patrón", role = c("aut", "cre"), email = "anamaria.patronpinerez@sciencespo.fr"),
+      person("Alberto", "Trelles", role = "aut", email = "albertotrellesd@gmail.com"),
       person("Clément", "de Chaisemartin", role = "aut", email = "clement.dechaisemartin@sciencespo.fr"),
       person("Anzony", "Quispe", role = "aut", email = "anzony.quispe@gmail.com"),
       person("Diego", "Ciccia", role = "aut", email = "diego.ciccia@kellogg.northwestern.edu"),
