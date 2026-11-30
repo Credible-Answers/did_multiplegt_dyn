@@ -1,14 +1,13 @@
 Package: DIDmultiplegtDYN
 Title: Estimation in Staggered First Switch Designs, where Groups Experience their First Treatment Change at Different Points in Time
-Version: 2.4.0
+Version: 2.4.1
 Authors@R:
-    c(person("Anzony", "Quispe", role = c("aut", "cre"), email = "anzony.quispe@gmail.com"),
+    c(person("Clément", "de Chaisemartin", role = c("aut", "cre"), email = "chaisemartin.packages@gmail.com"),
+      person("Anzony", "Quispe", role = "aut", email = "anzony.quispe@gmail.com"),
       person("Diego", "Ciccia", role = "aut", email = "diego.ciccia@kellogg.northwestern.edu"),
       person("Felix", "Knau", role = "aut", email = "felix.knau@sciencespo.fr"),
       person("Mélitine", "Malezieux", role = "aut", email = "melitine.malezieux@sciencespo.fr"),
-      person("Doulo", "Sow", role = "aut", email = "doulo.sow@ensae.fr"),
-      person("Clément", "de Chaisemartin", role = "aut", email = "clement.dechaisemartin@sciencespo.fr"))
-Maintainer: Anzony Quispe <anzony.quispe@gmail.com>
+      person("Doulo", "Sow", role = "aut", email = "doulo.sow@ensae.fr"))
 Description: Estimation of heterogeneity-robust difference-in-differences estimators, with a binary, discrete, or continuous treatment, in designs where past treatments may affect the current outcome.
 License: MIT + file LICENSE
 LazyData: true
