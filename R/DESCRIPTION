@@ -2,7 +2,8 @@ Package: DIDmultiplegtDYN
 Title: Estimation in Staggered First Switch Designs, where Groups Experience their First Treatment Change at Different Points in Time
 Version: 2.4.1
 Authors@R:
-    c(person("Clément", "de Chaisemartin", role = c("aut", "cre"), email = "chaisemartin.packages@gmail.com"),
+    c(person("Ana María", "Patrón", role = c("aut", "cre"), email = "anamaria.patronpinerez@sciencespo.fr"),
+      person("Clément", "de Chaisemartin", role = "aut", email = "clement.dechaisemartin@sciencespo.fr"),
       person("Anzony", "Quispe", role = "aut", email = "anzony.quispe@gmail.com"),
       person("Diego", "Ciccia", role = "aut", email = "diego.ciccia@kellogg.northwestern.edu"),
       person("Felix", "Knau", role = "aut", email = "felix.knau@sciencespo.fr"),
@@ -18,5 +19,4 @@ Suggests: polars, callr, rlang
 LinkingTo: Rcpp
 Roxygen: list(markdown = TRUE)
 Additional_repositories: https://rpolars.r-universe.dev
-Config/roxygen2/version: 8.0.0
-RoxygenNote: 8.0.0
+Config/roxygen2/version: 8.1.1
