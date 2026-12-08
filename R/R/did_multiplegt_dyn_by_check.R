@@ -11,10 +11,7 @@ did_multiplegt_dyn_by_check <- function(
     group,
     by
 ) {
-    sd_by <- NULL
     df <- as.data.frame(df)
-    sd_agg <- aggregate(df[[by]], by = list(grp = df[[group]]), FUN = sd, na.rm = TRUE)
-    names(sd_agg)[2] <- "sd_by"
-    df <- merge(df, sd_agg, by.x = group, by.y = "grp", all.x = TRUE)
-    return(mean(df$sd_by, na.rm = TRUE) == 0)
+    n_values <- tapply(df[[by]], df[[group]], function(x) length(unique(x[!is.na(x)])))
+    return(all(n_values <= 1, na.rm = TRUE))
 }
