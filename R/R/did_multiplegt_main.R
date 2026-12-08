@@ -631,13 +631,15 @@ suppressWarnings({
     df <- df$filter(pl$col("F_g_XX") != 2)
     df <- df$sort(c("group_XX", "time_XX"))
 
+    # A difference is missing when the group has no row in the previous period
+    prev_period <- pl$col("time_XX") - pl$col("time_XX")$shift(1)$over("group_XX") == 1
     df <- df$with_columns(
-      (pl$col("outcome_XX") - pl$col("outcome_XX")$shift(1)$over("group_XX"))$alias("outcome_XX")
+      pl$when(prev_period)$then(pl$col("outcome_XX") - pl$col("outcome_XX")$shift(1)$over("group_XX"))$otherwise(pl$lit(NA_real_))$alias("outcome_XX")
     )
     if (!is.null(controls) && length(controls) > 0) {
       for (v in controls) {
         df <- df$with_columns(
-          (pl$col(v) - pl$col(v)$shift(1)$over("group_XX"))$alias(v)
+          pl$when(prev_period)$then(pl$col(v) - pl$col(v)$shift(1)$over("group_XX"))$otherwise(pl$lit(NA_real_))$alias(v)
         )
       }
     }
@@ -1519,6 +1521,7 @@ suppressWarnings({
           df <- df$with_columns(pl$col(src_col)$alias(dst_col))
 
           assign(paste0("N1_",i,"_XX_new"), get(paste0("N1_",i,"_XX")))
+          assign(paste0("N1_dw_",i,"_XX_new"), get(paste0("N1_dw_",i,"_XX")))
           const[[paste0("N1_",i,"_XX_new")]] <- get(paste0("N1_",i,"_XX_new"))
 
           if (normalized == TRUE) {
@@ -1570,6 +1573,7 @@ suppressWarnings({
             df <- df$with_columns(pl$col(paste0("count",i,"_pl_core_XX"))$alias(paste0("count",i,"_pl_plus_XX")))
             df <- df$with_columns(pl$col(paste0("U_Gg_pl_",i,"_var_XX"))$alias(paste0("U_Gg_var_pl_",i,"_in_XX")))
             assign(paste0("N1_placebo_",i,"_XX_new"), get(paste0("N1_placebo_",i,"_XX")))
+            assign(paste0("N1_dw_placebo_",i,"_XX_new"), get(paste0("N1_dw_placebo_",i,"_XX")))
             const[[paste0("N1_placebo_",i,"_XX_new")]] <- get(paste0("N1_placebo_",i,"_XX_new"))
 
             if (normalized == TRUE) {
@@ -1662,6 +1666,7 @@ suppressWarnings({
           df <- df$with_columns(pl$col(paste0("count",i,"_core_XX"))$alias(paste0("count",i,"_minus_XX")))
           df <- df$with_columns((-pl$col(paste0("U_Gg",i,"_var_XX")))$alias(paste0("U_Gg_var_",i,"_out_XX")))
           assign(paste0("N0_",i,"_XX_new"), get(paste0("N0_",i,"_XX")))
+          assign(paste0("N0_dw_",i,"_XX_new"), get(paste0("N0_dw_",i,"_XX")))
           const[[paste0("N0_",i,"_XX_new")]] <- get(paste0("N0_",i,"_XX_new"))
 
           if (normalized == TRUE) {
@@ -1708,6 +1713,7 @@ suppressWarnings({
             df <- df$with_columns(pl$col(paste0("count",i,"_pl_core_XX"))$alias(paste0("count",i,"_pl_minus_XX")))
             df <- df$with_columns((-pl$col(paste0("U_Gg_pl_",i,"_var_XX")))$alias(paste0("U_Gg_var_pl_",i,"_out_XX")))
             assign(paste0("N0_placebo_",i,"_XX_new"), get(paste0("N0_placebo_",i,"_XX")))
+            assign(paste0("N0_dw_placebo_",i,"_XX_new"), get(paste0("N0_dw_placebo_",i,"_XX")))
             const[[paste0("N0_placebo_",i,"_XX_new")]] <- get(paste0("N0_placebo_",i,"_XX_new"))
 
             if (normalized == TRUE) {
@@ -2082,8 +2088,8 @@ suppressWarnings({
     assign(paste0("N_effect_", i), N_effects_i)
 
     # Get N_dw values
-    N1_dw <- if (exists(paste0("N1_dw_", i, "_XX"))) get(paste0("N1_dw_", i, "_XX")) else 0
-    N0_dw <- if (exists(paste0("N0_dw_", i, "_XX"))) get(paste0("N0_dw_", i, "_XX")) else 0
+    N1_dw <- if (exists(paste0("N1_dw_", i, "_XX_new"))) get(paste0("N1_dw_", i, "_XX_new")) else 0
+    N0_dw <- if (exists(paste0("N0_dw_", i, "_XX_new"))) get(paste0("N0_dw_", i, "_XX_new")) else 0
     assign(paste0("N_switchers_effect_", i, "_dwXX"), N1_dw + N0_dw)
     assign(paste0("N_effect_", i, "_dwXX"), count_global_dw)
 
@@ -2326,8 +2332,8 @@ suppressWarnings({
       assign(paste0("N_placebo_", i), N_effects_pl_i)
 
       # Get N_dw values
-      N1_dw_pl <- if (exists(paste0("N1_dw_placebo_", i, "_XX"))) get(paste0("N1_dw_placebo_", i, "_XX")) else 0
-      N0_dw_pl <- if (exists(paste0("N0_dw_placebo_", i, "_XX"))) get(paste0("N0_dw_placebo_", i, "_XX")) else 0
+      N1_dw_pl <- if (exists(paste0("N1_dw_placebo_", i, "_XX_new"))) get(paste0("N1_dw_placebo_", i, "_XX_new")) else 0
+      N0_dw_pl <- if (exists(paste0("N0_dw_placebo_", i, "_XX_new"))) get(paste0("N0_dw_placebo_", i, "_XX_new")) else 0
       assign(paste0("N_switchers_placebo_", i, "_dwXX"), N1_dw_pl + N0_dw_pl)
 
       # Store in matrix
