@@ -2789,7 +2789,8 @@ suppressWarnings({
   }
 
   ###### Performing a test that all DID_\ell effects are equal (similar structure as test on placebos, not commented, except for the small differences with placebos)
-  if (effects_equal == TRUE & l_XX > 1) {
+  p_equality_effects <- NA
+  if (effects_equal == TRUE) {
     ## Determine bounds for the test (default is all effects)
     ee_lb <- ifelse(is.null(effects_equal_lb), 1, effects_equal_lb)
     ee_ub <- ifelse(is.null(effects_equal_ub), l_XX, effects_equal_ub)
@@ -2799,7 +2800,11 @@ suppressWarnings({
       message(sprintf("Upper bound %d exceeds number of effects %d. Using %d as upper bound.", ee_ub, l_XX, l_XX))
       ee_ub <- l_XX
     }
-
+    if (ee_ub <= ee_lb) {
+      message("Fewer than two of the effects to compare were estimated. Therefore, the test of equality of effects could not be computed.")
+    }
+  }
+  if (effects_equal == TRUE && ee_ub > ee_lb) {
     ee_length <- ee_ub - ee_lb + 1
 
     all_Ns_not_zero <- 0
