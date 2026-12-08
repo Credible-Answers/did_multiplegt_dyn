@@ -631,13 +631,15 @@ suppressWarnings({
     df <- df$filter(pl$col("F_g_XX") != 2)
     df <- df$sort(c("group_XX", "time_XX"))
 
+    # A difference is missing when the group has no row in the previous period
+    prev_period <- pl$col("time_XX") - pl$col("time_XX")$shift(1)$over("group_XX") == 1
     df <- df$with_columns(
-      (pl$col("outcome_XX") - pl$col("outcome_XX")$shift(1)$over("group_XX"))$alias("outcome_XX")
+      pl$when(prev_period)$then(pl$col("outcome_XX") - pl$col("outcome_XX")$shift(1)$over("group_XX"))$otherwise(pl$lit(NA_real_))$alias("outcome_XX")
     )
     if (!is.null(controls) && length(controls) > 0) {
       for (v in controls) {
         df <- df$with_columns(
-          (pl$col(v) - pl$col(v)$shift(1)$over("group_XX"))$alias(v)
+          pl$when(prev_period)$then(pl$col(v) - pl$col(v)$shift(1)$over("group_XX"))$otherwise(pl$lit(NA_real_))$alias(v)
         )
       }
     }
