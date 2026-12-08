@@ -2279,7 +2279,7 @@ suppressWarnings({
       count_plus_expr <- if (pl_has_col(df, col_count_plus)) pl$col(col_count_plus) else pl$lit(NA_real_)
       count_minus_expr <- if (pl_has_col(df, col_count_minus)) pl$col(col_count_minus) else pl$lit(NA_real_)
       df <- df$with_columns(
-        pl$coalesce(count_plus_expr, count_minus_expr)$alias(paste0("count", i, "_pl_global_XX"))
+        pl$max_horizontal(count_plus_expr, count_minus_expr)$alias(paste0("count", i, "_pl_global_XX"))
       )
       # CRAN sums all values of count column for N, not just first_obs filtered
       N_effects_pl_i <- pl_sum_col(df, paste0("count", i, "_pl_global_XX"))
