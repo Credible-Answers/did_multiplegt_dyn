@@ -72,12 +72,12 @@ did_multiplegt_by_path <- function(
     path_index <- path_index[, c("group", "time", "time_XX", "treatment_XX", "F_g_XX", "baseline_XX")]
 
     data <- NULL
-    if (by_path == -1) {
+    if (by_path %in% c(-1, "all")) {
         by_path <- nrow(design_base$design_mat)
     }
     design_set <- matrix(design_base$design_mat[1:min(by_path, nrow(design_base$design_mat)), ], ncol = ncol(design_base$design_mat), nrow = min(by_path, nrow(design_base$design_mat)))
     if (by_path > nrow(design_base$design_mat)) {
-        message(sprintf("You requested %.0f treatment paths, but there are only %.0f paths in your data. The program will continue with the latter number of treatment paths."))
+        message(sprintf("You requested %.0f treatment paths, but there are only %.0f paths in your data. The program will continue with the latter number of treatment paths.", by_path, nrow(design_base$design_mat)))
     }
     path <- design_set[,3]
     for (j in 1:l_XX) {
