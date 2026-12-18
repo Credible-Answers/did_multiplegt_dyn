@@ -2279,7 +2279,7 @@ suppressWarnings({
       count_plus_expr <- if (pl_has_col(df, col_count_plus)) pl$col(col_count_plus) else pl$lit(NA_real_)
       count_minus_expr <- if (pl_has_col(df, col_count_minus)) pl$col(col_count_minus) else pl$lit(NA_real_)
       df <- df$with_columns(
-        pl$coalesce(count_plus_expr, count_minus_expr)$alias(paste0("count", i, "_pl_global_XX"))
+        pl$max_horizontal(count_plus_expr, count_minus_expr)$alias(paste0("count", i, "_pl_global_XX"))
       )
       # CRAN sums all values of count column for N, not just first_obs filtered
       N_effects_pl_i <- pl_sum_col(df, paste0("count", i, "_pl_global_XX"))
@@ -2789,7 +2789,8 @@ suppressWarnings({
   }
 
   ###### Performing a test that all DID_\ell effects are equal (similar structure as test on placebos, not commented, except for the small differences with placebos)
-  if (effects_equal == TRUE & l_XX > 1) {
+  p_equality_effects <- NA
+  if (effects_equal == TRUE & l_XX > max(1, effects_equal_lb)) {
     ## Determine bounds for the test (default is all effects)
     ee_lb <- ifelse(is.null(effects_equal_lb), 1, effects_equal_lb)
     ee_ub <- ifelse(is.null(effects_equal_ub), l_XX, effects_equal_ub)
@@ -2908,17 +2909,18 @@ suppressWarnings({
     colnames(didmgt_vcov) <- rownames(didmgt_vcov) <- sapply(1:l_tot_XX, function(x) ifelse(x <= l_XX, paste0("Effect_",x), paste0("Placebo_",x-l_XX)))
   for (i in 1:l_XX) {
     if (isFALSE(normalized)) {
-      df[[paste0("U_Gg_var_comb_",i,"_XX")]] <- ifelse(is.null(df[[paste0("U_Gg_var_glob_",i,"_XX")]]), NA, df[[paste0("U_Gg_var_glob_",i,"_XX")]])
+      df[[paste0("U_Gg_var_comb_",i,"_XX")]] <- if (is.null(df[[paste0("U_Gg_var_glob_",i,"_XX")]])) NA else df[[paste0("U_Gg_var_glob_",i,"_XX")]]
     } else {
-      df[[paste0("U_Gg_var_comb_",i,"_XX")]] <-  ifelse(is.null(df[[paste0("U_Gg_var_glob_",i,"_XX")]]), NA, df[[paste0("U_Gg_var_glob_",i,"_XX")]]/ get(paste0("delta_D_",i,"_global_XX")))
+      df[[paste0("U_Gg_var_comb_",i,"_XX")]] <- if (is.null(df[[paste0("U_Gg_var_glob_",i,"_XX")]])) NA else df[[paste0("U_Gg_var_glob_",i,"_XX")]] / get(paste0("delta_D_",i,"_global_XX"))
+      
     }
   }
   if (l_placebo_XX != 0) {
     for (i in 1:l_placebo_XX) {
       if (isFALSE(normalized)) {
-        df[[paste0("U_Gg_var_comb_",l_XX + i,"_XX")]] <- ifelse(is.null(df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]]), NA, df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]])
+        df[[paste0("U_Gg_var_comb_",l_XX + i,"_XX")]] <- if (is.null(df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]])) NA else df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]]
       } else {
-        df[[paste0("U_Gg_var_comb_",l_XX + i,"_XX")]] <- ifelse(is.null(df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]]), NA, df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]]/get(paste0("delta_D_pl_",i,"_global_XX")))
+        df[[paste0("U_Gg_var_comb_",l_XX + i,"_XX")]] <- if (is.null(df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]])) NA else df[[paste0("U_Gg_var_glob_pl_",i,"_XX")]] / get(paste0("delta_D_pl_",i,"_global_XX"))
       }
     }
   }
