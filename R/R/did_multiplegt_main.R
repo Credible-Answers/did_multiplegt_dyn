@@ -736,52 +736,53 @@ suppressWarnings({
 
   #### When a group is a switching group, but its average post-treatment treatment
   #### value is exactly equal to its baseline treatment, we cannnot classify it as
-  #### a swicher in or a switcher out, but it is not a control either.
-  #### As such, we drop it from the estimation. Those groups are referred to
-  #### as no-first-stage-switchers. This issue can only arise
-  #### if dont_drop_larger_lower specified.
+  #### a swicher in or a switcher out, so it cannot be used as a switcher.
+  #### Those groups are referred to as no-first-stage-switchers. This can arise
+  #### if dont_drop_larger_lower specified, or in unbalanced panels where some of
+  #### a group's post-switch periods were dropped above for lack of controls.
+  #### Before F_g, such a group has not switched yet, so it remains a valid
+  #### not-yet-switched control: only its status at a given period should matter,
+  #### not the treatment it takes after it switches. We therefore only discard its
+  #### periods from F_g onwards, and treat it as a control until F_g-1, as is done
+  #### above for groups whose treatment is missing right before their switch
+  #### (if only_never_switchers is specified, it is not a control and is dropped).
   #### if continuous is specified we do this according to the original
   #### baseline treatment and not to the one set to 0 to correctly
   #### track if a group is switcher in or switcher out.
 
-  if (is.null(continuous)) {
-    # Filter out no-first-stage-switchers
-    df <- df$filter(
-      !(
-        (pl$col("avg_post_switch_treat_XX") == pl$col("d_sq_XX")) &
-        pl$col("avg_post_switch_treat_XX")$is_not_null() &
-        (pl$col("F_g_XX") != (pl$col("T_g_XX") + 1)) &
-        pl$col("F_g_XX")$is_not_null() &
-        pl$col("T_g_XX")$is_not_null()
-      )
-    )
-    # S_g_XX: 1 if switcher in, 0 if switcher out
-    df <- df$with_columns(
-      (pl$col("avg_post_switch_treat_XX") > pl$col("d_sq_XX"))$cast(pl$Float64)$alias("S_g_XX")
-    )
-    df <- df$with_columns(
-      pl$when(pl$col("F_g_XX") != pl$lit(T_max_XX + 1))
-        $then(pl$col("S_g_XX"))$otherwise(pl$lit(NA_real_))$alias("S_g_XX")
-    )
+  d_sq_ref_XX <- if (is.null(continuous)) "d_sq_XX" else "d_sq_XX_orig"
+  df <- df$with_columns(
+    (
+      (pl$col("avg_post_switch_treat_XX") == pl$col(d_sq_ref_XX)) &
+      pl$col("avg_post_switch_treat_XX")$is_not_null() &
+      (pl$col("F_g_XX") != (pl$col("T_g_XX") + 1)) &
+      pl$col("F_g_XX")$is_not_null() &
+      pl$col("T_g_XX")$is_not_null()
+    )$fill_null(FALSE)$alias("no_first_stage_XX")
+  )
+  if (isTRUE(only_never_switchers)) {
+    df <- df$filter(!pl$col("no_first_stage_XX"))
   } else {
-    # Filter using d_sq_XX_orig for continuous case
-    df <- df$filter(
-      !(
-        (pl$col("avg_post_switch_treat_XX") == pl$col("d_sq_XX_orig")) &
-        pl$col("avg_post_switch_treat_XX")$is_not_null() &
-        (pl$col("F_g_XX") != (pl$col("T_g_XX") + 1)) &
-        pl$col("F_g_XX")$is_not_null() &
-        pl$col("T_g_XX")$is_not_null()
-      )
+    post_nfs_XX <- pl$col("no_first_stage_XX") & (pl$col("time_XX") >= pl$col("F_g_XX"))
+    df <- df$with_columns(
+      pl$when(post_nfs_XX)$then(pl$lit(NA_real_))$otherwise(pl$col("outcome_XX"))$alias("outcome_XX"),
+      pl$when(post_nfs_XX)$then(pl$lit(NA_real_))$otherwise(pl$col("treatment_XX"))$alias("treatment_XX"),
+      pl$when(post_nfs_XX)$then(pl$lit(0))$otherwise(pl$col("N_gt_XX"))$alias("N_gt_XX")
     )
     df <- df$with_columns(
-      (pl$col("avg_post_switch_treat_XX") > pl$col("d_sq_XX_orig"))$cast(pl$Float64)$alias("S_g_XX")
-    )
-    df <- df$with_columns(
-      pl$when(pl$col("F_g_XX") != pl$lit(T_max_XX + 1))
-        $then(pl$col("S_g_XX"))$otherwise(pl$lit(NA_real_))$alias("S_g_XX")
+      pl$when(pl$col("no_first_stage_XX"))$then(pl$lit(T_max_XX + 1))$otherwise(pl$col("F_g_XX"))$alias("F_g_XX")
     )
   }
+  df <- df$drop("no_first_stage_XX")
+
+  # S_g_XX: 1 if switcher in, 0 if switcher out
+  df <- df$with_columns(
+    (pl$col("avg_post_switch_treat_XX") > pl$col(d_sq_ref_XX))$cast(pl$Float64)$alias("S_g_XX")
+  )
+  df <- df$with_columns(
+    pl$when(pl$col("F_g_XX") != pl$lit(T_max_XX + 1))
+      $then(pl$col("S_g_XX"))$otherwise(pl$lit(NA_real_))$alias("S_g_XX")
+  )
 
   #### Define another version where S_g=-1 for switchers out, which we need
   #### when predict_het or continuous specified.
