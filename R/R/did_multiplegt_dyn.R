@@ -212,19 +212,8 @@ did_multiplegt_dyn <- function(
     stop(
       "The 'polars' package is required but not installed.\n",
       "Please install it from r-universe with:\n",
-      "  install.packages('polars', repos = 'https://rpolars.r-universe.dev')\n",
-      "Then load it with: library(polars)",
+      "  install.packages('polars', repos = 'https://rpolars.r-universe.dev')",
       call. = FALSE
-    )
-  }
-
-  if (!"polars" %in% .packages()) {
-    warning(
-      "The 'polars' package is installed but not loaded.\n",
-      "For optimal performance, please run: library(polars)\n",
-      "before using did_multiplegt_dyn().",
-      call. = FALSE,
-      immediate. = TRUE
     )
   }
 
