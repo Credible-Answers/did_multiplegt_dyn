@@ -1101,19 +1101,40 @@ drop avg_post_switch_treat_XX_temp
 
 // When a group is a switching group, but its average post-treatment treatment 
 // value is exactly equal to its baseline treatment, we cannnot classify it as 
-// a swicher in or a switcher out, but it is not a control either. 
-// As such, we drop it from the estimation. Those groups are referred to 
-// as no-first-stage-switchers. This issue can only arise 
-// if dont_drop_larger_lower specified. 
+// a swicher in or a switcher out, so it cannot be used as a switcher. 
+// Those groups are referred to as no-first-stage-switchers. This can arise 
+// if dont_drop_larger_lower specified, or in unbalanced panels where some of 
+// a group's post-switch periods were dropped above for lack of controls. 
+// Before F_g, such a group has not switched yet, so it remains a valid 
+// not-yet-switched control: only its status at a given period should matter, 
+// not the treatment it takes after it switches. We therefore only discard its 
+// periods from F_g onwards, and treat it as a control until F_g-1, as is done 
+// above for groups whose treatment is missing right before their switch 
+// (if only_never_switchers is specified, it is not a control and is dropped). 
 // if continuous is specified we do this according to the original 
 // baseline treatment and not to the one set to 0 to correctly
 // track if a group is switcher in or switcher out.
+capture drop no_first_stage_XX
 if `continuous'==0{
-	drop if avg_post_switch_treat_XX==d_sq_XX&F_g_XX!=T_g_XX+1
+	gen no_first_stage_XX=(avg_post_switch_treat_XX==d_sq_XX&F_g_XX!=T_g_XX+1)
+}
+else if `continuous'>0{
+	gen no_first_stage_XX=(avg_post_switch_treat_XX==d_sq_XX_orig&F_g_XX!=T_g_XX+1)
+}
+if "`only_never_switchers'"!=""{
+	drop if no_first_stage_XX==1
+}
+else{
+	replace outcome_XX=. if no_first_stage_XX==1&time_XX>=F_g_XX
+	replace treatment_XX=. if no_first_stage_XX==1&time_XX>=F_g_XX
+	replace N_gt_XX=0 if no_first_stage_XX==1&time_XX>=F_g_XX
+	replace F_g_XX=T_max_XX+1 if no_first_stage_XX==1
+}
+drop no_first_stage_XX
+if `continuous'==0{
 	gen S_g_XX=(avg_post_switch_treat_XX>d_sq_XX) if F_g_XX!=T_max_XX+1
 }
 else if `continuous'>0{
-	drop if avg_post_switch_treat_XX==d_sq_XX_orig&F_g_XX!=T_g_XX+1
 	gen S_g_XX=(avg_post_switch_treat_XX>d_sq_XX_orig) if F_g_XX!=T_max_XX+1
 }	
 // correct for the fact that if all avg_post_switch_treat_XX are missing it is considered as +inf
