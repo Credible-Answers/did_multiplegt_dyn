@@ -226,7 +226,7 @@ suppressWarnings({
   names(df)[names(df) == group] <- "group"
   names(df)[names(df) == time] <- "time"
   names(df)[names(df) == treatment] <- "treatment"
-  df <- as_polars_df(df)
+  df <- .as_polars_df(df)
 
   #### Grouping together trends_nonparam variables
   #if (!is.null(trends_nonparam)) {
@@ -1135,7 +1135,7 @@ suppressWarnings({
 
       # Create lookup table with row_id for reliable joining
       # Cast row_id_XX back to UInt32 to match original type (R converts to Float64)
-      lookup_pl <- as_polars_df(data_reg[, c("row_id_XX", "y_hat")])
+      lookup_pl <- .as_polars_df(data_reg[, c("row_id_XX", "y_hat")])
       lookup_pl <- lookup_pl$select(
         pl$col("row_id_XX")$cast(pl$UInt32),
         pl$col("y_hat")$alias(outcol)

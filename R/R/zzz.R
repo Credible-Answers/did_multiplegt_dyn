@@ -51,4 +51,14 @@
   if (is.null(getOption("DID_USE_POLARS"))) {
     options(DID_USE_POLARS = TRUE)
   }
+  # polars is only suggested, so `pl` is not imported. The helpers in
+  # polars_helpers.R and cpp_helpers.R refer to `pl` as a free variable, which
+  # would otherwise only resolve if the user had attached polars with
+  # library(polars). Bind it lazily in the namespace, so it is looked up in
+  # polars' namespace when first used (and gives the install message if
+  # polars is missing).
+  ns <- asNamespace(pkgname)
+  if (!exists("pl", envir = ns, inherits = FALSE)) {
+    makeActiveBinding("pl", function() .get_pl(), ns)
+  }
 }

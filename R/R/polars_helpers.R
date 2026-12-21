@@ -6,8 +6,8 @@ NULL
 # This file contains utility functions to perform common operations on polars
 # DataFrames that would normally require data.frame syntax.
 #
-# Note: polars is a suggested package. These helpers assume polars is loaded
-# by the calling function (did_multiplegt_main checks for polars availability).
+# Note: polars is a suggested package. `pl` is bound lazily in the package
+# namespace by .onLoad (zzz.R), so these helpers work without library(polars).
 
 # Get pl object from polars namespace (called by functions that need pl$)
 .ensure_pl <- function() {
