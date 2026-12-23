@@ -318,8 +318,10 @@ suppressWarnings({
 
   ## Collapsing the data if necessary
   if (aggregated_data != 1) {
+    # A row with a missing outcome gets a negligible weight, so that it counts only in cells
+    # without any outcome. A power of 2 keeps the averages of cluster and treatment exact.
     df <- df$with_columns(
-      pl$when(pl$col("treatment")$is_null())$then(0)$otherwise(pl$col("weight_XX"))$alias("weight_XX")
+      pl$when(pl$col("treatment")$is_null())$then(0)$when(pl$col("outcome")$is_null())$then(2^-126)$otherwise(pl$col("weight_XX"))$alias("weight_XX")
     )
     if (is.null(cluster)) {
       df <- df$with_columns(pl$lit(1)$alias("cluster_XX"))
@@ -331,11 +333,13 @@ suppressWarnings({
     agg_cols <- unique(agg_cols[agg_cols %in% df$columns])
 
     # Build weighted mean expressions for each column
+    # Rows where the column is missing count in neither sum, and a cell without any value is missing
     weighted_mean_exprs <- lapply(agg_cols, function(col) {
-      ((pl$col(col) * pl$col("weight_XX"))$sum() / pl$col("weight_XX")$sum())$alias(col)
+      w_obs <- pl$when(pl$col(col)$is_not_null())$then(pl$col("weight_XX"))$otherwise(0)$sum()
+      pl$when(w_obs > 0)$then((pl$col(col) * pl$col("weight_XX"))$sum() / w_obs)$otherwise(pl$lit(NA_real_))$alias(col)
     })
     # Add weight_XX sum
-    all_exprs <- c(weighted_mean_exprs, list(pl$col("weight_XX")$sum()$alias("weight_XX")))
+    all_exprs <- c(weighted_mean_exprs, list(pl$when(pl$col("outcome")$is_not_null()$any())$then(pl$col("weight_XX")$sum())$otherwise(0)$alias("weight_XX")))
 
     # Perform group_by aggregation using do.call for proper list expansion
     df <- do.call(function(...) df$group_by(c("group", "time"))$agg(...), all_exprs)
