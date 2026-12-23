@@ -453,13 +453,15 @@ did_multiplegt_dyn <- function(
 
     if (by_levels[b] != "_no_by") {
         if (!is.null(by)) {
-        df_main <- subset(df, df[[by]] == by_levels[b])
+        rows_by <- which(df[[by]] == by_levels[b])
+        df_main <- df[rows_by, ]
         message(sprintf("Running did_multiplegt_dyn for %s = %s", by, by_levels[b]))
         } else if (!is.null(by_path)) {
           # Controls: groups not yet switched whose baseline treatment equals the path's first value
           # (numeric comparison on the full first value, not just its first character)
-          df_main <- subset(df, df$path_XX == by_levels[b] | 
+          rows_by <- which(df$path_XX == by_levels[b] | 
               (df$yet_to_switch_XX == 1 & df$baseline_XX == as.numeric(sub(",.*", "", by_levels[b]))))
+          df_main <- df[rows_by, ]
           df_main$path_XX <- df_main$yet_to_switch_XX <- df_main$baseline_XX <- NULL
           message(sprintf("Running did_multiplegt_dyn for treatment path (%s)", by_levels[b]))
         }
