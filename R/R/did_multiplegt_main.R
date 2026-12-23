@@ -2586,7 +2586,7 @@ suppressWarnings({
       df[, Yg_Fg_min1_XX := ifelse(time_XX == F_g_XX - 1, outcome_non_diff_XX, NA_real_)]
       df[, Yg_Fg_min1_XX := mean(Yg_Fg_min1_XX, na.rm = TRUE), by = group_XX]
       df$feasible_het_XX <- !is.na(df$Yg_Fg_min1_XX)
-      if (!is.null(trends_lin)) {
+      if (isTRUE(trends_lin)) {
         df[, Yg_Fg_min2_XX := ifelse(time_XX == F_g_XX - 2, outcome_non_diff_XX, NA_real_)]
         df[, Yg_Fg_min2_XX := mean(Yg_Fg_min2_XX, na.rm = TRUE), by = group_XX]
         df[, Yg_Fg_min2_XX := ifelse(is.nan(Yg_Fg_min2_XX), NA_real_, Yg_Fg_min2_XX)]
@@ -2637,14 +2637,11 @@ suppressWarnings({
         df[, (col_prod) := ifelse(gr_id == 1, get(col_prod), NA_real_)]
 
         # In order to perform the test with coeftest, we need a vector of non missing regression coefficients. To avoid collinearity, we run the regression two times: the first time with the full set of regressors (F_g_XX_h#d_sq_XX_h#S_g_XX_h), then with just the non-collinear variables.
-        het_reg <- paste0("prod_het_",i,"_XX ~ ")
-        for (v in predict_het_good) {
-          het_reg <- paste0(het_reg,v," + ")
-        }
-        het_reg <- paste0(het_reg, het_interact)
+        het_base <- paste0("prod_het_",i,"_XX ~ ", paste(predict_het_good, collapse = " + "))
+        het_reg <- if (nzchar(het_interact)) paste(het_base, "+", het_interact) else het_base
         het_sample <- df[F_g_XX - 1 + i <= T_g_XX]
         model <- lm(as.formula(het_reg), data = het_sample, weights = het_sample$weight_XX)
-        het_reg <- gsub(het_interact, "", het_reg)
+        het_reg <- het_base
         for (k in names(model$coefficients)) {
           if (!(k %in% c("(Intercept)", predict_het_good))) {
             if (!is.na(model$coefficients[[k]])) {
@@ -2735,14 +2732,11 @@ suppressWarnings({
         df[, (col_prod_pl) := ifelse(gr_id == 1, get(col_prod_pl), NA_real_)]
 
         # In order to perform the test with coeftest, we need a vector of non missing regression coefficients. To avoid collinearity, we run the regression two times: the first time with the full set of regressors (F_g_XX_h#d_sq_XX_h#S_g_XX_h), then with just the non-collinear variables.
-        het_reg <- paste0("prod_het_pl_",i,"_XX ~ ")
-        for (v in predict_het_good) {
-          het_reg <- paste0(het_reg,v," + ")
-        }
-        het_reg <- paste0(het_reg, het_interact)
+        het_base <- paste0("prod_het_pl_",i,"_XX ~ ", paste(predict_het_good, collapse = " + "))
+        het_reg <- if (nzchar(het_interact)) paste(het_base, "+", het_interact) else het_base
         het_sample <- df[F_g_XX - 1 + i <= T_g_XX]
         model <- lm(as.formula(het_reg), data = het_sample, weights = het_sample$weight_XX)
-        het_reg <- gsub(het_interact, "", het_reg)
+        het_reg <- het_base
         for (k in names(model$coefficients)) {
           if (!(k %in% c("(Intercept)", predict_het_good))) {
             if (!is.na(model$coefficients[[k]])) {
